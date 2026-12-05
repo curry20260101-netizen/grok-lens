@@ -7,7 +7,7 @@ Contributions, bug reports, new eval suites, and xAI Responses API compatibility
 Grok Lens has zero runtime npm dependencies and requires Node.js 20 or newer.
 
 ```bash
-git clone https://github.com/<your-username>/grok-lens.git
+git clone https://github.com/curry20260101-netizen/grok-lens.git
 cd grok-lens
 npm test
 npm run bench:demo
