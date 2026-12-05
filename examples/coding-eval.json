@@ -1,0 +1,44 @@
+{
+  "name": "coding-eval",
+  "description": "Evaluates bug fixing, structured JSON contract fidelity, and resilient API retry engineering across Grok 4.7, Grok Build 0.1, and Grok 4.6.",
+  "models": ["grok-4.7", "grok-build-0.1", "grok-4.6"],
+  "cases": [
+    {
+      "id": "fix-median-bug",
+      "name": "Fix JavaScript median bug",
+      "input": "Fix this function and explain both bugs concisely: function median(a){a.sort();return a[a.length/2]}",
+      "instructions": "Provide a clear explanation and a corrected ESM function. Verify with code_execution.",
+      "tools": ["code_execution"],
+      "assertions": [
+        { "type": "contains", "value": "sort" },
+        { "type": "regex", "pattern": "Math\\.floor|>>\\s*1" },
+        { "type": "tool_used", "value": "code_execution" },
+        { "type": "max_latency_ms", "value": 15000 }
+      ]
+    },
+    {
+      "id": "strict-json-routing",
+      "name": "Strict JSON model router contract",
+      "input": "Return only valid strict JSON with keys status, model, endpoint, and recommendation explaining when to route to /v1/responses.",
+      "instructions": "Output valid JSON only with no extra commentary.",
+      "tools": [],
+      "assertions": [
+        { "type": "json_valid" },
+        { "type": "json_keys", "keys": ["status", "model", "endpoint", "recommendation"] },
+        { "type": "contains", "value": "/v1/responses" }
+      ]
+    },
+    {
+      "id": "backoff-engineering",
+      "name": "HTTP 429 retry and backoff design",
+      "input": "Design a rate limit retry strategy with exponential backoff, jitter, and Retry-After handling for an xAI API Node.js client.",
+      "instructions": "Focus on production failure modes and non-retryable status codes.",
+      "tools": [],
+      "assertions": [
+        { "type": "contains", "value": "Retry-After" },
+        { "type": "contains", "value": "jitter" },
+        { "type": "contains", "value": "429" }
+      ]
+    }
+  ]
+}

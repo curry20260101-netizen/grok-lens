@@ -1,0 +1,12 @@
+{
+  "mcpServers": {
+    "grok-lens": {
+      "command": "node",
+      "args": ["./bin/grok-lens.mjs", "mcp"],
+      "env": {
+        "XAI_API_KEY": "xai-your-api-key-here",
+        "XAI_REGION": "global"
+      }
+    }
+  }
+}

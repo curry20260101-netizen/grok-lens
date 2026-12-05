@@ -1,0 +1,344 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <script>
+      try {
+        document.querySelector('meta[name="color-scheme"]').content =
+          localStorage.getItem('color-scheme') ?? 'light dark';
+      } catch {}
+    </script>
+    <title>Grok Lens Studio</title>
+    <link rel="stylesheet" href="/styles.css" />
+  </head>
+  <body>
+    <header class="topbar">
+      <div class="topbar-brand">
+        <span class="wordmark">Grok Lens</span>
+        <span id="connection-summary" class="connection-summary">Connecting to local studio...</span>
+      </div>
+
+      <div class="topbar-actions">
+        <div class="tablist-wrap">
+          <div
+            class="tablist"
+            focusgroup="tablist nomemory"
+            role="tablist"
+            aria-label="Workbench views"
+          >
+            <button
+              type="button"
+              role="tab"
+              id="tab-traces"
+              aria-selected="true"
+              focusgroupstart
+              data-panel="panel-traces"
+            >
+              Trace inspector
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-evals"
+              aria-selected="false"
+              data-panel="panel-evals"
+            >
+              Model evals
+            </button>
+            <button
+              type="button"
+              role="tab"
+              id="tab-playground"
+              aria-selected="false"
+              data-panel="panel-playground"
+            >
+              Responses runner
+            </button>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          id="theme-toggle"
+          class="icon-btn"
+          aria-label="Toggle color scheme"
+        >
+          <span class="theme-label-dark">Dark</span>
+          <span class="theme-label-light">Light</span>
+        </button>
+
+        <button
+          type="button"
+          id="open-settings-btn"
+          class="secondary-btn"
+          command="show-modal"
+          commandfor="settings-dialog"
+        >
+          Runtime settings
+        </button>
+      </div>
+    </header>
+
+    <main class="workspace">
+      <section class="metrics-strip" aria-label="Session telemetry">
+        <div class="metric-item">
+          <span class="metric-label">Recorded traces</span>
+          <strong id="metric-count" class="metric-value">0</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Branch points</span>
+          <strong id="metric-branches" class="metric-value">0</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Average TTFT</span>
+          <strong id="metric-ttft" class="metric-value">0 ms</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Prompt cache hit</span>
+          <strong id="metric-cache" class="metric-value">0%</strong>
+        </div>
+        <div class="metric-item">
+          <span class="metric-label">Estimated spend</span>
+          <strong id="metric-cost" class="metric-value">$0.00000</strong>
+        </div>
+      </section>
+
+      <div class="panels-grid">
+        <!-- Panel 1: Trace DAG Inspector -->
+        <div
+          id="panel-traces"
+          role="tabpanel"
+          aria-labelledby="tab-traces"
+          tabindex="0"
+          class="tabpanel"
+        >
+          <div class="panel-inner trace-layout">
+            <aside class="trace-sidebar scroller" aria-label="Trace branching tree">
+              <div class="sidebar-controls">
+                <label class="field-label" for="trace-search">Filter traces</label>
+                <input
+                  id="trace-search"
+                  type="search"
+                  placeholder="Search prompt or response ID"
+                  autocomplete="off"
+                />
+                <div class="filter-row">
+                  <select id="trace-model-filter" aria-label="Filter by model">
+                    <option value="">All models</option>
+                    <option value="grok-4.7">grok-4.7</option>
+                    <option value="grok-build-0.1">grok-build-0.1</option>
+                    <option value="grok-4.6">grok-4.6</option>
+                  </select>
+                  <select id="trace-tool-filter" aria-label="Filter by native tool">
+                    <option value="">All tools</option>
+                    <option value="web_search">web_search</option>
+                    <option value="x_search">x_search</option>
+                    <option value="code_execution">code_execution</option>
+                  </select>
+                </div>
+              </div>
+
+              <div id="trace-list" class="trace-list" role="listbox" aria-label="Trace DAG nodes"></div>
+            </aside>
+
+            <section id="trace-detail" class="trace-detail scroller" aria-live="polite">
+              <div class="empty-state">
+                <h2>Select a trace to inspect</h2>
+                <p>Choose any node in the previous_response_id tree to inspect tool calls, citations, token caching, and raw JSON payloads.</p>
+              </div>
+            </section>
+          </div>
+        </div>
+
+        <!-- Panel 2: Model Eval & Diff Studio -->
+        <div
+          id="panel-evals"
+          role="tabpanel"
+          aria-labelledby="tab-evals"
+          hidden="until-found"
+          class="tabpanel"
+        >
+          <div class="panel-inner eval-layout">
+            <div class="eval-toolbar">
+              <div class="eval-toolbar-group">
+                <label class="field-label" for="suite-select">Evaluation suite</label>
+                <select id="suite-select"></select>
+              </div>
+              <div class="eval-toolbar-group">
+                <span class="field-label">Models</span>
+                <div class="checkbox-row" role="group" aria-label="Models to compare">
+                  <label class="check-item"><input type="checkbox" name="eval-model" value="grok-4.7" checked /> grok-4.7</label>
+                  <label class="check-item"><input type="checkbox" name="eval-model" value="grok-build-0.1" checked /> grok-build-0.1</label>
+                  <label class="check-item"><input type="checkbox" name="eval-model" value="grok-4.6" checked /> grok-4.6</label>
+                </div>
+              </div>
+              <div class="eval-toolbar-actions">
+                <button type="button" id="run-bench-btn" class="primary-btn">Run benchmark</button>
+                <button type="button" id="copy-md-btn" class="secondary-btn" disabled>Copy Markdown</button>
+              </div>
+            </div>
+
+            <div id="eval-status" class="status-line" role="status" aria-live="polite">
+              Select a suite and run a side-by-side comparison across Grok models.
+            </div>
+
+            <div id="eval-summary-grid" class="eval-summary-grid"></div>
+
+            <div
+              tabindex="0"
+              role="region"
+              aria-labelledby="eval-matrix-caption"
+              class="table-wrapper scroller"
+            >
+              <table id="eval-matrix-table">
+                <caption id="eval-matrix-caption">Side-by-side model evaluation matrix</caption>
+                <thead>
+                  <tr>
+                    <th scope="col">Case</th>
+                    <th scope="col">Model</th>
+                    <th scope="col">Status</th>
+                    <th scope="col">Checks</th>
+                    <th scope="col">TTFT</th>
+                    <th scope="col">Latency</th>
+                    <th scope="col">Tools &amp; citations</th>
+                  </tr>
+                </thead>
+                <tbody id="eval-matrix-body">
+                  <tr>
+                    <th scope="row">No benchmark run yet</th>
+                    <td>-</td>
+                    <td>Pending</td>
+                    <td>0/0</td>
+                    <td>-</td>
+                    <td>-</td>
+                    <td>Run a suite above to populate results</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- Panel 3: Live / Replay Responses Runner -->
+        <div
+          id="panel-playground"
+          role="tabpanel"
+          aria-labelledby="tab-playground"
+          hidden="until-found"
+          class="tabpanel"
+        >
+          <div class="panel-inner playground-layout">
+            <form id="playground-form" class="playground-form">
+              <h2>Send a request to /v1/responses</h2>
+              <p class="muted-copy">Test stateful branching via previous_response_id and toggle native xAI server-side tools.</p>
+
+              <div class="form-grid">
+                <div class="field-group">
+                  <label class="field-label" for="pg-model">Model</label>
+                  <select id="pg-model">
+                    <option value="grok-4.7">grok-4.7</option>
+                    <option value="grok-build-0.1">grok-build-0.1</option>
+                    <option value="grok-4.6">grok-4.6</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="pg-region">Endpoint routing</label>
+                  <select id="pg-region">
+                    <option value="global">Global (api.x.ai/v1)</option>
+                    <option value="us">US Regional (us.api.x.ai/v1)</option>
+                  </select>
+                </div>
+
+                <div class="field-group">
+                  <label class="field-label" for="pg-prev">Parent response ID</label>
+                  <input
+                    id="pg-prev"
+                    type="text"
+                    placeholder="Optional previous_response_id to branch from"
+                    autocomplete="off"
+                  />
+                </div>
+              </div>
+
+              <fieldset class="tool-fieldset">
+                <legend class="field-label">Native xAI server-side tools</legend>
+                <div class="checkbox-row">
+                  <label class="check-item"><input type="checkbox" name="pg-tool" value="web_search" /> web_search</label>
+                  <label class="check-item"><input type="checkbox" name="pg-tool" value="x_search" /> x_search</label>
+                  <label class="check-item"><input type="checkbox" name="pg-tool" value="code_execution" /> code_execution</label>
+                </div>
+              </fieldset>
+
+              <div class="field-group">
+                <label class="field-label" for="pg-instructions">System instructions</label>
+                <input
+                  id="pg-instructions"
+                  type="text"
+                  placeholder="Optional system guidance for this turn"
+                />
+              </div>
+
+              <div class="field-group">
+                <label class="field-label" for="pg-prompt">Prompt</label>
+                <textarea
+                  id="pg-prompt"
+                  rows="5"
+                  required
+                  placeholder="Enter a technical prompt, code snippet to debug, or research query..."
+                ></textarea>
+              </div>
+
+              <div class="form-footer">
+                <label class="check-item">
+                  <input id="pg-stream" type="checkbox" checked /> Stream SSE response
+                </label>
+                <button type="submit" id="pg-submit-btn" class="primary-btn">Execute request</button>
+              </div>
+            </form>
+
+            <section id="pg-output" class="playground-output scroller" aria-live="polite">
+              <h2>Response output</h2>
+              <p class="muted-copy">Executed turns are automatically persisted to your local trace ledger and linked into the DAG.</p>
+            </section>
+          </div>
+        </div>
+      </div>
+    </main>
+
+    <dialog id="settings-dialog" closedby="any" aria-labelledby="settings-title">
+      <div class="dialog-inner">
+        <h1 id="settings-title">Runtime settings</h1>
+        <p class="muted-copy">Configure offline replay mode and local ledger actions without restarting the studio.</p>
+
+        <div class="settings-list">
+          <div class="setting-row">
+            <div>
+              <strong>Execution mode</strong>
+              <p id="settings-key-status" class="muted-copy">Checking XAI_API_KEY configuration...</p>
+            </div>
+            <label class="check-item">
+              <input id="settings-mock-toggle" type="checkbox" /> Offline mock replay
+            </label>
+          </div>
+
+          <div class="setting-row">
+            <div>
+              <strong>Reset demo ledger</strong>
+              <p class="muted-copy">Clear recorded traces and restore the starter branching DAG fixtures.</p>
+            </div>
+            <button type="button" id="reset-demo-btn" class="secondary-btn">Restore fixtures</button>
+          </div>
+        </div>
+
+        <form method="dialog" class="dialog-actions">
+          <button value="close" class="primary-btn" autofocus>Done</button>
+        </form>
+      </div>
+    </dialog>
+
+    <script type="module" src="/app.js"></script>
+  </body>
+</html>

@@ -1,0 +1,29 @@
+{
+  "name": "search-grounding-eval",
+  "description": "Validates xAI server-side web_search and x_search invocation plus extracted citation grounding on /v1/responses.",
+  "models": ["grok-4.7", "grok-4.6"],
+  "cases": [
+    {
+      "id": "web-docs-grounding",
+      "name": "Verify /v1/responses docs via web_search",
+      "input": "Summarize xAI /v1/responses stateful chaining and native tools with citations from official docs.",
+      "instructions": "Use web_search and include authoritative links.",
+      "tools": ["web_search"],
+      "assertions": [
+        { "type": "tool_used", "value": "web_search" },
+        { "type": "min_citations", "value": 1 }
+      ]
+    },
+    {
+      "id": "x-developer-pulse",
+      "name": "Track xAI developer updates via x_search",
+      "input": "Find recent developer updates from @xai on X about Grok Build and /v1/responses.",
+      "instructions": "Use x_search and cite relevant X posts.",
+      "tools": ["x_search"],
+      "assertions": [
+        { "type": "tool_used", "value": "x_search" },
+        { "type": "min_citations", "value": 1 }
+      ]
+    }
+  ]
+}
