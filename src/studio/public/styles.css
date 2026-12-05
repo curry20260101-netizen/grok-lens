@@ -115,11 +115,15 @@ body {
   align-items: center;
   gap: 0.75rem;
   flex-wrap: wrap;
+  min-width: 0;
+  max-inline-size: 100%;
 }
 
 .tablist-wrap {
+  min-width: 0;
   max-inline-size: 100%;
   overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tablist {
@@ -127,6 +131,7 @@ body {
   align-items: stretch;
   gap: 0.25rem;
   overflow-x: auto;
+  scrollbar-width: none;
   scroll-snap-type: inline proximity;
 }
 
@@ -280,6 +285,17 @@ textarea {
 .tabpanel {
   grid-area: 1 / 1;
   min-width: 0;
+}
+
+.tabpanel[hidden] {
+  align-self: start;
+  pointer-events: none;
+  z-index: 0;
+}
+
+.tabpanel:not([hidden]) {
+  position: relative;
+  z-index: 1;
 }
 
 .panel-inner {
@@ -637,6 +653,8 @@ tbody th {
     margin: 0.75rem;
     border: 1px solid var(--border);
     border-radius: 6px;
+    background: var(--surface);
+    overflow: clip;
   }
 
   tbody th {
